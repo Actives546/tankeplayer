@@ -29,6 +29,7 @@ public class TankGame extends JFrame {
     private int enemyCount;
     
     private Random random;
+    private boolean upPressed, downPressed, leftPressed, rightPressed;
     
     public TankGame() {
         setTitle("坦克大战");
@@ -41,40 +42,134 @@ public class TankGame extends JFrame {
         add(gamePanel);
         
         initGame();
-        
-        addKeyListener(new KeyAdapter() {
-            @Override
-            public void keyPressed(KeyEvent e) {
-                if (gameRunning && !gameOver && !gameWon) {
-                    player.keyPressed(e);
-                }
-                if (e.getKeyCode() == KeyEvent.VK_SPACE) {
-                    if (gameOver || gameWon) {
-                        resetGame();
-                    }
-                }
-            }
-            
-            @Override
-            public void keyReleased(KeyEvent e) {
-                if (gameRunning) {
-                    player.keyReleased(e);
-                }
-            }
-        });
+        setupKeyBindings();
         
         gameLoop = new Timer(16, new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 if (gameRunning) {
                     update();
-                    repaint();
+                    gamePanel.repaint();
                 }
             }
         });
         gameLoop.start();
         
         setVisible(true);
+    }
+    
+    private void setupKeyBindings() {
+        InputMap inputMap = gamePanel.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+        ActionMap actionMap = gamePanel.getActionMap();
+        
+        inputMap.put(KeyStroke.getKeyStroke("W"), "upPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released W"), "upReleased");
+        inputMap.put(KeyStroke.getKeyStroke("S"), "downPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released S"), "downReleased");
+        inputMap.put(KeyStroke.getKeyStroke("A"), "leftPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released A"), "leftReleased");
+        inputMap.put(KeyStroke.getKeyStroke("D"), "rightPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released D"), "rightReleased");
+        inputMap.put(KeyStroke.getKeyStroke("SPACE"), "shoot");
+        
+        actionMap.put("upPressed", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                upPressed = true;
+                if (player != null) {
+                    player.setDirection(Direction.UP);
+                    player.setMoving(true);
+                }
+            }
+        });
+        
+        actionMap.put("upReleased", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                upPressed = false;
+                updatePlayerMovement();
+            }
+        });
+        
+        actionMap.put("downPressed", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                downPressed = true;
+                if (player != null) {
+                    player.setDirection(Direction.DOWN);
+                    player.setMoving(true);
+                }
+            }
+        });
+        
+        actionMap.put("downReleased", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                downPressed = false;
+                updatePlayerMovement();
+            }
+        });
+        
+        actionMap.put("leftPressed", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                leftPressed = true;
+                if (player != null) {
+                    player.setDirection(Direction.LEFT);
+                    player.setMoving(true);
+                }
+            }
+        });
+        
+        actionMap.put("leftReleased", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                leftPressed = false;
+                updatePlayerMovement();
+            }
+        });
+        
+        actionMap.put("rightPressed", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                rightPressed = true;
+                if (player != null) {
+                    player.setDirection(Direction.RIGHT);
+                    player.setMoving(true);
+                }
+            }
+        });
+        
+        actionMap.put("rightReleased", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                rightPressed = false;
+                updatePlayerMovement();
+            }
+        });
+        
+        actionMap.put("shoot", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                if (gameOver || gameWon) {
+                    resetGame();
+                } else if (player != null) {
+                    player.shoot(TankGame.this, false);
+                }
+            }
+        });
+    }
+    
+    private void updatePlayerMovement() {
+        if (player == null) return;
+        
+        boolean isMoving = upPressed || downPressed || leftPressed || rightPressed;
+        player.setMoving(isMoving);
+        
+        if (upPressed) player.setDirection(Direction.UP);
+        else if (downPressed) player.setDirection(Direction.DOWN);
+        else if (leftPressed) player.setDirection(Direction.LEFT);
+        else if (rightPressed) player.setDirection(Direction.RIGHT);
     }
     
     private void initGame() {
@@ -324,63 +419,104 @@ public class TankGame extends JFrame {
     private class GamePanel extends JPanel {
         public GamePanel() {
             setBackground(Color.BLACK);
+            setDoubleBuffered(true);
         }
         
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
             
-            g.setColor(new Color(30, 30, 30));
-            g.fillRect(0, 0, WIDTH, HEIGHT);
+            Graphics2D g2d = (Graphics2D) g;
+            g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             
-            g.setColor(new Color(50, 50, 50));
+            g2d.setColor(new Color(30, 30, 30));
+            g2d.fillRect(0, 0, WIDTH, HEIGHT);
+            
+            g2d.setColor(new Color(50, 50, 50));
             for (int x = 0; x < WIDTH; x += TILE_SIZE) {
-                g.drawLine(x, 0, x, HEIGHT);
+                g2d.drawLine(x, 0, x, HEIGHT);
             }
             for (int y = 0; y < HEIGHT; y += TILE_SIZE) {
-                g.drawLine(0, y, WIDTH, y);
+                g2d.drawLine(0, y, WIDTH, y);
             }
             
-            for (Wall wall : walls) {
-                wall.draw(g);
+            if (walls != null) {
+                for (Wall wall : walls) {
+                    wall.draw(g2d);
+                }
             }
             
-            base.draw(g);
-            
-            for (EnemyTank enemy : enemies) {
-                enemy.draw(g);
+            if (base != null) {
+                base.draw(g2d);
             }
             
-            player.draw(g);
-            
-            for (Bullet bullet : bullets) {
-                bullet.draw(g);
+            if (enemies != null) {
+                for (EnemyTank enemy : enemies) {
+                    enemy.draw(g2d);
+                }
             }
             
-            for (Explosion explosion : explosions) {
-                explosion.draw(g);
+            if (player != null) {
+                player.draw(g2d);
             }
             
-            drawUI(g);
+            if (bullets != null) {
+                for (Bullet bullet : bullets) {
+                    bullet.draw(g2d);
+                }
+            }
+            
+            if (explosions != null) {
+                for (Explosion explosion : explosions) {
+                    explosion.draw(g2d);
+                }
+            }
+            
+            drawUI(g2d);
             
             if (gameOver) {
-                drawGameOver(g);
+                drawGameOver(g2d);
             }
             
             if (gameWon) {
-                drawGameWon(g);
+                drawGameWon(g2d);
             }
         }
         
-        private void drawUI(Graphics g) {
+        private void drawUI(Graphics2D g) {
             g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, 16));
-            g.drawString("分数: " + score, 10, 25);
-            g.drawString("生命值: " + playerLives, 10, 50);
-            g.drawString("剩余敌人: " + enemyCount, 10, 75);
+            g.setFont(new Font("微软雅黑", Font.BOLD, 18));
             
-            g.drawString("WASD 移动", WIDTH - 150, 25);
-            g.drawString("空格 发射", WIDTH - 150, 50);
+            FontMetrics fm = g.getFontMetrics();
+            String scoreText = "分数: " + score;
+            String livesText = "生命值: " + playerLives;
+            String enemyText = "剩余敌人: " + enemyCount;
+            
+            int maxWidth = Math.max(fm.stringWidth(scoreText), 
+                          Math.max(fm.stringWidth(livesText), fm.stringWidth(enemyText)));
+            
+            g.setColor(new Color(0, 0, 0, 180));
+            g.fillRect(5, 5, maxWidth + 20, 85);
+            
+            g.setColor(Color.WHITE);
+            g.drawString(scoreText, 15, 30);
+            g.drawString(livesText, 15, 55);
+            g.drawString(enemyText, 15, 80);
+            
+            String moveText = "WASD 移动";
+            String shootText = "空格 发射";
+            
+            int moveWidth = fm.stringWidth(moveText);
+            int shootWidth = fm.stringWidth(shootText);
+            int rightMaxWidth = Math.max(moveWidth, shootWidth);
+            
+            g.setColor(new Color(0, 0, 0, 180));
+            g.fillRect(WIDTH - rightMaxWidth - 25, 5, rightMaxWidth + 20, 60);
+            
+            g.setColor(Color.WHITE);
+            g.drawString(moveText, WIDTH - rightMaxWidth - 15, 30);
+            g.drawString(shootText, WIDTH - rightMaxWidth - 15, 55);
         }
         
         private void drawGameOver(Graphics g) {
@@ -538,63 +674,18 @@ public class TankGame extends JFrame {
     }
     
     class PlayerTank extends Tank {
-        private boolean upPressed, downPressed, leftPressed, rightPressed;
         
         public PlayerTank(int gridX, int gridY, Direction direction) {
             super(gridX, gridY, direction);
             this.speed = 3;
         }
         
-        public void keyPressed(KeyEvent e) {
-            switch (e.getKeyCode()) {
-                case KeyEvent.VK_W:
-                    direction = Direction.UP;
-                    upPressed = true;
-                    moving = true;
-                    break;
-                case KeyEvent.VK_S:
-                    direction = Direction.DOWN;
-                    downPressed = true;
-                    moving = true;
-                    break;
-                case KeyEvent.VK_A:
-                    direction = Direction.LEFT;
-                    leftPressed = true;
-                    moving = true;
-                    break;
-                case KeyEvent.VK_D:
-                    direction = Direction.RIGHT;
-                    rightPressed = true;
-                    moving = true;
-                    break;
-                case KeyEvent.VK_SPACE:
-                    shoot(TankGame.this, false);
-                    break;
-            }
+        public void setDirection(Direction dir) {
+            this.direction = dir;
         }
         
-        public void keyReleased(KeyEvent e) {
-            switch (e.getKeyCode()) {
-                case KeyEvent.VK_W:
-                    upPressed = false;
-                    break;
-                case KeyEvent.VK_S:
-                    downPressed = false;
-                    break;
-                case KeyEvent.VK_A:
-                    leftPressed = false;
-                    break;
-                case KeyEvent.VK_D:
-                    rightPressed = false;
-                    break;
-            }
-            
-            moving = upPressed || downPressed || leftPressed || rightPressed;
-            
-            if (upPressed) direction = Direction.UP;
-            else if (downPressed) direction = Direction.DOWN;
-            else if (leftPressed) direction = Direction.LEFT;
-            else if (rightPressed) direction = Direction.RIGHT;
+        public void setMoving(boolean moving) {
+            this.moving = moving;
         }
         
         @Override
@@ -607,6 +698,7 @@ public class TankGame extends JFrame {
         private Random random;
         private int changeDirectionTimer;
         private int shootTimer;
+        private int stuckCounter;
         
         public EnemyTank(int gridX, int gridY, Direction direction) {
             super(gridX, gridY, direction);
@@ -616,6 +708,7 @@ public class TankGame extends JFrame {
             this.shootTimer = random.nextInt(80) + 40;
             this.moving = true;
             this.shotCooldown = 1000;
+            this.stuckCounter = 0;
         }
         
         @Override
@@ -624,8 +717,7 @@ public class TankGame extends JFrame {
             shootTimer--;
             
             if (changeDirectionTimer <= 0) {
-                Direction[] directions = Direction.values();
-                direction = directions[random.nextInt(directions.length)];
+                changeDirection();
                 changeDirectionTimer = random.nextInt(150) + 100;
             }
             
@@ -657,11 +749,24 @@ public class TankGame extends JFrame {
             if (game.canMove(newX, newY, TILE_SIZE, TILE_SIZE, this)) {
                 x = newX;
                 y = newY;
+                stuckCounter = 0;
             } else {
-                Direction[] directions = Direction.values();
-                direction = directions[random.nextInt(directions.length)];
-                changeDirectionTimer = random.nextInt(100) + 50;
+                stuckCounter++;
+                if (stuckCounter > 30) {
+                    changeDirection();
+                    stuckCounter = 0;
+                    changeDirectionTimer = random.nextInt(50) + 30;
+                }
             }
+        }
+        
+        private void changeDirection() {
+            Direction[] directions = Direction.values();
+            Direction newDirection;
+            do {
+                newDirection = directions[random.nextInt(directions.length)];
+            } while (newDirection == direction && random.nextDouble() > 0.3);
+            direction = newDirection;
         }
         
         @Override
