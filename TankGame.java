@@ -241,13 +241,45 @@ public class TankGame extends JFrame {
         player = new PlayerTank(GRID_WIDTH / 2 - 1, GRID_HEIGHT - 3, Direction.UP);
         base = new Base(GRID_WIDTH / 2 - 1, GRID_HEIGHT - 1);
         
-        walls.add(new BrickWall(GRID_WIDTH / 2 - 2, GRID_HEIGHT - 2));
-        walls.add(new BrickWall(GRID_WIDTH / 2 - 2, GRID_HEIGHT - 1));
-        walls.add(new BrickWall(GRID_WIDTH / 2 + 1, GRID_HEIGHT - 2));
-        walls.add(new BrickWall(GRID_WIDTH / 2 + 1, GRID_HEIGHT - 1));
+        walls.add(new IronWall(GRID_WIDTH / 2 - 2, GRID_HEIGHT - 2));
+        walls.add(new IronWall(GRID_WIDTH / 2 - 2, GRID_HEIGHT - 1));
+        walls.add(new IronWall(GRID_WIDTH / 2 + 1, GRID_HEIGHT - 2));
+        walls.add(new IronWall(GRID_WIDTH / 2 + 1, GRID_HEIGHT - 1));
         
         spawnEnemies();
         powerUpSpawnTimer = System.currentTimeMillis();
+    }
+    
+    private void addBaseProtectionWalls() {
+        int baseGridX = GRID_WIDTH / 2 - 1;
+        int baseGridY = GRID_HEIGHT - 1;
+        
+        int[][] extraWalls = {
+            {baseGridX - 1, baseGridY - 1},
+            {baseGridX, baseGridY - 1},
+            {baseGridX + 1, baseGridY - 1},
+            {baseGridX - 1, baseGridY},
+            {baseGridX + 1, baseGridY},
+            {baseGridX - 2, baseGridY - 2},
+            {baseGridX + 2, baseGridY - 2}
+        };
+        
+        for (int[] wallPos : extraWalls) {
+            int gridX = wallPos[0];
+            int gridY = wallPos[1];
+            
+            boolean wallExists = false;
+            for (Wall wall : walls) {
+                if (wall.getX() == gridX * TILE_SIZE && wall.getY() == gridY * TILE_SIZE) {
+                    wallExists = true;
+                    break;
+                }
+            }
+            
+            if (!wallExists && gridX >= 0 && gridX < GRID_WIDTH && gridY >= 0 && gridY < GRID_HEIGHT) {
+                walls.add(new IronWall(gridX, gridY));
+            }
+        }
     }
     
     private void spawnEnemies() {
@@ -404,6 +436,12 @@ public class TankGame extends JFrame {
                 if (player != null) {
                     player.activateShield();
                 }
+                if (base != null) {
+                    base.activateProtection();
+                }
+                break;
+            case BASE_PROTECT:
+                addBaseProtectionWalls();
                 if (base != null) {
                     base.activateProtection();
                 }
