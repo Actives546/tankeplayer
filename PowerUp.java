@@ -61,6 +61,8 @@ public class PowerUp {
                 return new Color(200, 100, 0, 200);
             case SHIELD:
                 return new Color(0, 200, 200, 200);
+            case BASE_PROTECT:
+                return new Color(255, 215, 0, 200);
             case LIFE:
                 return new Color(200, 0, 100, 200);
             case BOMB:
@@ -78,6 +80,8 @@ public class PowerUp {
                 return "弹";
             case SHIELD:
                 return "盾";
+            case BASE_PROTECT:
+                return "鹰";
             case LIFE:
                 return "命";
             case BOMB:
