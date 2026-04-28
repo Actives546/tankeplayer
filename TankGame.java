@@ -70,6 +70,16 @@ public class TankGame extends JFrame {
         inputMap.put(KeyStroke.getKeyStroke("released A"), "leftReleased");
         inputMap.put(KeyStroke.getKeyStroke("D"), "rightPressed");
         inputMap.put(KeyStroke.getKeyStroke("released D"), "rightReleased");
+        
+        inputMap.put(KeyStroke.getKeyStroke("UP"), "upPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released UP"), "upReleased");
+        inputMap.put(KeyStroke.getKeyStroke("DOWN"), "downPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released DOWN"), "downReleased");
+        inputMap.put(KeyStroke.getKeyStroke("LEFT"), "leftPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released LEFT"), "leftReleased");
+        inputMap.put(KeyStroke.getKeyStroke("RIGHT"), "rightPressed");
+        inputMap.put(KeyStroke.getKeyStroke("released RIGHT"), "rightReleased");
+        
         inputMap.put(KeyStroke.getKeyStroke("SPACE"), "shoot");
         
         actionMap.put("upPressed", new AbstractAction() {
@@ -504,7 +514,7 @@ public class TankGame extends JFrame {
             g.drawString(livesText, 15, 55);
             g.drawString(enemyText, 15, 80);
             
-            String moveText = "WASD 移动";
+            String moveText = "WASD/方向键 移动";
             String shootText = "空格 发射";
             
             int moveWidth = fm.stringWidth(moveText);
